@@ -872,14 +872,22 @@
             '</tr>';
           }).join("");
 
-      // Lager
+      // Lager – osålda först, sedan bokstavsordning; sålda med överstruket namn
       document.getElementById("table-lager").innerHTML = inkop.length === 0
         ? '<tr><td colspan="6" class="empty">Inget i lager</td></tr>'
-        : inkop.map(function (i) {
+        : inkop.slice().sort(function (a, b) {
+            var aSold = Number(a.antalKvar || 0) <= 0 ? 1 : 0;
+            var bSold = Number(b.antalKvar || 0) <= 0 ? 1 : 0;
+            if (aSold !== bSold) return aSold - bSold;
+            return String(a.namn || "").localeCompare(String(b.namn || ""), "sv", { sensitivity: "base" });
+          }).map(function (i) {
             var kvar = Number(i.antalKvar || 0);
             var sold = kvar <= 0;
+            var nameHtml = sold
+              ? '<span style="text-decoration:line-through;opacity:0.65">' + escapeHtml(i.namn) + '</span>'
+              : escapeHtml(i.namn);
             return '<tr>' +
-              '<td>' + escapeHtml(i.namn) + '</td>' +
+              '<td>' + nameHtml + '</td>' +
               '<td class="price">' + formatKr(i.pris) + '</td>' +
               '<td>' + kvar + ' st</td>' +
               '<td><span class="badge">' + escapeHtml(orderName(i.bestallningId)) + '</span></td>' +
