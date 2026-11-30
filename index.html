@@ -9,6 +9,9 @@
   <link rel="icon" type="image/jpg" href="icon.jpg">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <style>
     :root {
       --bg: #0c0e12;
@@ -40,7 +43,6 @@
       overflow-x: hidden;
     }
 
-    /* Header */
     .header {
       position: sticky;
       top: 0;
@@ -70,6 +72,26 @@
     .logo span {
       color: var(--accent);
     }
+
+    .sync-status {
+      font-size: 0.75rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: 12px;
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    .sync-dot.online { background: var(--green); }
+    .sync-dot.saving { background: var(--orange); }
+    .sync-dot.error { background: var(--red); }
 
     .btn {
       display: inline-flex;
@@ -126,13 +148,11 @@
       font-size: 0.8rem;
     }
 
-    /* Layout */
     .layout {
       display: flex;
       min-height: calc(100vh - 65px);
     }
 
-    /* Sidebar */
     .sidebar {
       width: 220px;
       padding: 24px 16px;
@@ -172,7 +192,6 @@
       flex-shrink: 0;
     }
 
-    /* Main content */
     .main {
       flex: 1;
       padding: 28px 32px;
@@ -206,7 +225,6 @@
       margin-bottom: 28px;
     }
 
-    /* Stats grid */
     .stats {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -254,7 +272,6 @@
     .stat-value.red { color: var(--red); }
     .stat-value.orange { color: var(--orange); }
 
-    /* Cards / sections */
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -278,7 +295,6 @@
       font-weight: 600;
     }
 
-    /* Tables */
     table {
       width: 100%;
       border-collapse: collapse;
@@ -327,7 +343,6 @@
       text-align: center;
     }
 
-    /* Quick links on overview */
     .quick-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -361,7 +376,6 @@
       color: var(--muted);
     }
 
-    /* Modal */
     .modal-overlay {
       position: fixed;
       inset: 0;
@@ -445,7 +459,6 @@
       justify-content: flex-end;
     }
 
-    /* Toolbar */
     .toolbar {
       display: flex;
       gap: 10px;
@@ -453,7 +466,6 @@
       flex-wrap: wrap;
     }
 
-    /* Charts */
     .chart-grid {
       display: grid;
       grid-template-columns: 1fr;
@@ -480,7 +492,6 @@
       height: 300px;
     }
 
-    /* Mobile */
     @media (max-width: 768px) {
       .sidebar {
         display: none;
@@ -505,6 +516,9 @@
         font-size: 0.8rem;
         margin: 0;
       }
+      .sync-status {
+        display: none;
+      }
     }
 
     @media (min-width: 769px) {
@@ -528,13 +542,50 @@
     .debt-total.zero {
       color: var(--green);
     }
+
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      gap: 16px;
+    }
+
+    .loading-overlay.hidden {
+      display: none;
+    }
+
+    .spinner {
+      width: 36px;
+      height: 36px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
   </style>
 </head>
 <body>
-  <!-- Header -->
+  <div class="loading-overlay" id="loading">
+    <div class="spinner"></div>
+    <div style="color: var(--muted); font-size: 0.9rem;">Laddar data från Firebase...</div>
+  </div>
+
   <header class="header">
     <div class="header-left">
       <div class="logo">N<span>Sell</span></div>
+      <div class="sync-status">
+        <div class="sync-dot" id="sync-dot"></div>
+        <span id="sync-text">Ansluter...</span>
+      </div>
     </div>
     <button class="btn btn-primary" onclick="openModal('inkop')">
       <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
@@ -543,7 +594,6 @@
   </header>
 
   <div class="layout">
-    <!-- Sidebar -->
     <nav class="sidebar">
       <div class="nav-item active" data-page="oversikt" onclick="showPage('oversikt')">
         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
@@ -571,9 +621,7 @@
       </div>
     </nav>
 
-    <!-- Main -->
     <main class="main">
-      <!-- Mobile nav -->
       <div class="mobile-nav">
         <div class="nav-item active" data-page="oversikt" onclick="showPage('oversikt')">Översikt</div>
         <div class="nav-item" data-page="inkop" onclick="showPage('inkop')">Inköp</div>
@@ -583,7 +631,6 @@
         <div class="nav-item" data-page="statistik" onclick="showPage('statistik')">Statistik</div>
       </div>
 
-      <!-- PAGE: Översikt -->
       <div class="page active" id="page-oversikt">
         <h1 class="page-title">Översikt</h1>
         <p class="page-sub">Sammanfattning av din business</p>
@@ -643,15 +690,12 @@
         </div>
       </div>
 
-      <!-- PAGE: Inköp -->
       <div class="page" id="page-inkop">
         <h1 class="page-title">Inköp</h1>
         <p class="page-sub">Alla plagg du har köpt in</p>
-
         <div class="toolbar">
           <button class="btn btn-primary btn-sm" onclick="openModal('inkop')">Lägg till plagg</button>
         </div>
-
         <div class="card">
           <table>
             <thead>
@@ -667,15 +711,12 @@
         </div>
       </div>
 
-      <!-- PAGE: Försäljningar -->
       <div class="page" id="page-forsaljning">
         <h1 class="page-title">Försäljningar</h1>
         <p class="page-sub">Registrerade försäljningar och vinst</p>
-
         <div class="toolbar">
           <button class="btn btn-primary btn-sm" onclick="openModal('salj')">Registrera försäljning</button>
         </div>
-
         <div class="card">
           <table>
             <thead>
@@ -691,11 +732,9 @@
         </div>
       </div>
 
-      <!-- PAGE: Lager -->
       <div class="page" id="page-lager">
         <h1 class="page-title">Lager</h1>
         <p class="page-sub">Här ser du alla plagg som du fortfarande äger och vilka som är sålda</p>
-
         <div class="card">
           <table>
             <thead>
@@ -711,15 +750,12 @@
         </div>
       </div>
 
-      <!-- PAGE: Skyldig -->
       <div class="page" id="page-skyldig">
         <h1 class="page-title">Skyldig</h1>
         <p class="page-sub">Pengar du är skyldig och behöver betala tillbaka</p>
-
         <div class="toolbar">
           <button class="btn btn-primary btn-sm" onclick="openModal('skyldig')">Lägg till skuld</button>
         </div>
-
         <div class="card">
           <div class="debt-total" id="debt-total">Totalt skyldigt: 0 kr</div>
           <table>
@@ -737,52 +773,28 @@
         </div>
       </div>
 
-      <!-- PAGE: Statistik -->
       <div class="page" id="page-statistik">
         <h1 class="page-title">Statistik</h1>
         <p class="page-sub">Överblick över hur det gått</p>
-
         <div class="chart-grid">
           <div class="card">
-            <div class="card-header">
-              <div class="card-title">Inköp vs Försäljning</div>
-            </div>
-            <div class="chart-container">
-              <canvas id="chart-inkop-fors"></canvas>
-            </div>
+            <div class="card-header"><div class="card-title">Inköp vs Försäljning</div></div>
+            <div class="chart-container"><canvas id="chart-inkop-fors"></canvas></div>
           </div>
-
           <div class="card">
-            <div class="card-header">
-              <div class="card-title">Vinst per försäljning</div>
-            </div>
-            <div class="chart-container">
-              <canvas id="chart-vinst"></canvas>
-            </div>
+            <div class="card-header"><div class="card-title">Vinst per försäljning</div></div>
+            <div class="chart-container"><canvas id="chart-vinst"></canvas></div>
           </div>
-
           <div class="card chart-full">
-            <div class="card-header">
-              <div class="card-title">Utveckling över tid</div>
-            </div>
-            <div class="chart-container">
-              <canvas id="chart-tid"></canvas>
-            </div>
+            <div class="card-header"><div class="card-title">Utveckling över tid</div></div>
+            <div class="chart-container"><canvas id="chart-tid"></canvas></div>
           </div>
-
           <div class="card">
-            <div class="card-header">
-              <div class="card-title">Lagerstatus</div>
-            </div>
-            <div class="chart-container">
-              <canvas id="chart-lager"></canvas>
-            </div>
+            <div class="card-header"><div class="card-title">Lagerstatus</div></div>
+            <div class="chart-container"><canvas id="chart-lager"></canvas></div>
           </div>
-
           <div class="card">
-            <div class="card-header">
-              <div class="card-title">Sammanfattning</div>
-            </div>
+            <div class="card-header"><div class="card-title">Sammanfattning</div></div>
             <div id="stats-summary" style="padding: 8px 0; font-size: 0.9rem; color: var(--muted); line-height: 1.8;"></div>
           </div>
         </div>
@@ -790,7 +802,7 @@
     </main>
   </div>
 
-  <!-- Modal: Lägg till plagg (inköp) -->
+  <!-- Modal: Lägg till plagg -->
   <div class="modal-overlay" id="modal-inkop">
     <div class="modal">
       <h2>Lägg till plagg</h2>
@@ -862,11 +874,38 @@
   </div>
 
   <script>
-    // ---------- Data (starts empty, persists in localStorage) ----------
+    // ============================================================
+    //  FIREBASE CONFIG – BYT UT DESSA VÄRDEN MOT DINA EGNA
+    // ============================================================
+    // 1. Gå till https://console.firebase.google.com
+    // 2. Skapa ett nytt projekt (eller använd ett befintligt)
+    // 3. Klicka på webbikonen </> för att lägga till en webbapp
+    // 4. Kopiera firebaseConfig-objektet och klistra in det här
+    // 5. Gå till Firestore Database → Create database
+    //    → Välj "Start in test mode" (enklast för personlig användning)
+    // ============================================================
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDeNv2v7mjqwIYJgsjQD6TbMF6asKE4bxs",
+      authDomain: "nsell-cb19a.firebaseapp.com",
+      projectId: "nsell-cb19a",
+      storageBucket: "nsell-cb19a.firebasestorage.app",
+      messagingSenderId: "296347588905",
+      appId: "1:296347588905:web:17c612ec0ef22071bd7f38"
+    };
+
+    // Initiera Firebase
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const dataRef = db.collection("nsell").doc("data");
+
+    // ---------- State ----------
     let inkop = [];
     let forsaljningar = [];
     let skulder = [];
     let nextId = 1;
+    let isSaving = false;
+    let saveTimeout = null;
 
     let charts = {
       inkopFors: null,
@@ -875,39 +914,92 @@
       lager: null
     };
 
-    function load() {
+    // ---------- Sync status ----------
+    function setSyncStatus(status, text) {
+      const dot = document.getElementById("sync-dot");
+      const txt = document.getElementById("sync-text");
+      if (dot) dot.className = "sync-dot " + status;
+      if (txt) txt.textContent = text;
+    }
+
+    // ---------- Load from Firebase ----------
+    async function load() {
       try {
-        const sInkop = localStorage.getItem("nsell_inkop");
-        const sFors = localStorage.getItem("nsell_fors");
-        const sSkuld = localStorage.getItem("nsell_skuld");
-        const sNext = localStorage.getItem("nsell_next");
-        if (sInkop) {
-          inkop = JSON.parse(sInkop);
-          forsaljningar = JSON.parse(sFors || "[]");
-          skulder = JSON.parse(sSkuld || "[]");
-          nextId = parseInt(sNext || "1", 10);
+        setSyncStatus("", "Ansluter...");
+        const snap = await dataRef.get();
+
+        if (snap.exists) {
+          const data = snap.data();
+          inkop = data.inkop || [];
+          forsaljningar = data.forsaljningar || [];
+          skulder = data.skulder || [];
+          nextId = data.nextId || 1;
         } else {
-          // Start completely empty
           inkop = [];
           forsaljningar = [];
           skulder = [];
           nextId = 1;
-          save();
+          await save(true);
         }
-      } catch (e) {
-        inkop = [];
-        forsaljningar = [];
-        skulder = [];
-        nextId = 1;
+
+        setSyncStatus("online", "Synkad");
+        document.getElementById("loading").classList.add("hidden");
+        render();
+
+        // Realtidssynk (fungerar om du öppnar på flera enheter/tabbar)
+        dataRef.onSnapshot((snap) => {
+          if (!snap.exists || isSaving) return;
+          const data = snap.data();
+          inkop = data.inkop || [];
+          forsaljningar = data.forsaljningar || [];
+          skulder = data.skulder || [];
+          nextId = data.nextId || 1;
+          render();
+          setSyncStatus("online", "Synkad");
+        }, (err) => {
+          console.error("Snapshot error:", err);
+          setSyncStatus("error", "Fel vid synk");
+        });
+
+      } catch (err) {
+        console.error("Kunde inte ladda från Firebase:", err);
+        setSyncStatus("error", "Kunde inte ansluta");
+        document.getElementById("loading").classList.add("hidden");
+        alert("Kunde inte ansluta till Firebase.\n\nKontrollera att du har lagt in rätt firebaseConfig och att Firestore är aktiverat i test mode.");
+        render();
       }
-      render();
     }
 
-    function save() {
-      localStorage.setItem("nsell_inkop", JSON.stringify(inkop));
-      localStorage.setItem("nsell_fors", JSON.stringify(forsaljningar));
-      localStorage.setItem("nsell_skuld", JSON.stringify(skulder));
-      localStorage.setItem("nsell_next", String(nextId));
+    // ---------- Save to Firebase ----------
+    async function save(immediate = false) {
+      if (saveTimeout) clearTimeout(saveTimeout);
+
+      const doSave = async () => {
+        isSaving = true;
+        setSyncStatus("saving", "Sparar...");
+        try {
+          await dataRef.set({
+            inkop,
+            forsaljningar,
+            skulder,
+            nextId,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+          setSyncStatus("online", "Synkad");
+        } catch (err) {
+          console.error("Kunde inte spara:", err);
+          setSyncStatus("error", "Kunde inte spara");
+          alert("Kunde inte spara till Firebase. Kontrollera din uppkoppling och Firebase-regler.");
+        } finally {
+          isSaving = false;
+        }
+      };
+
+      if (immediate) {
+        await doSave();
+      } else {
+        saveTimeout = setTimeout(doSave, 400);
+      }
     }
 
     // ---------- Helpers ----------
@@ -916,8 +1008,9 @@
     }
     function formatDate(d) {
       if (!d) return "–";
-      const [y, m, day] = d.split("-");
-      return `${day}/${m}`;
+      const parts = d.split("-");
+      if (parts.length < 3) return d;
+      return parts[2] + "/" + parts[1];
     }
     function soldNames() {
       return forsaljningar.map(f => f.namn.toLowerCase());
@@ -947,7 +1040,7 @@
       document.getElementById("stat-lager").textContent = iLager + " st";
       document.getElementById("stat-skyldig").textContent = formatKr(totalSkuld);
 
-      // Inköp table
+      // Inköp
       const tInkop = document.getElementById("table-inkop");
       tInkop.innerHTML = inkop.length === 0
         ? `<tr><td colspan="4" class="empty">Inga inköp ännu</td></tr>`
@@ -961,7 +1054,7 @@
             </td>
           </tr>`).join("");
 
-      // Försäljningar table
+      // Försäljningar
       const tFors = document.getElementById("table-fors");
       tFors.innerHTML = forsaljningar.length === 0
         ? `<tr><td colspan="4" class="empty">Inga försäljningar ännu</td></tr>`
@@ -978,7 +1071,7 @@
               </tr>`;
           }).join("");
 
-      // Lager table
+      // Lager
       const tLager = document.getElementById("table-lager");
       tLager.innerHTML = inkop.length === 0
         ? `<tr><td colspan="4" class="empty">Inget i lager</td></tr>`
@@ -995,7 +1088,7 @@
               </tr>`;
           }).join("");
 
-      // Skyldig table
+      // Skyldig
       const tSkuld = document.getElementById("table-skyldig");
       const debtTotalEl = document.getElementById("debt-total");
       debtTotalEl.textContent = "Totalt skyldigt: " + formatKr(totalSkuld);
@@ -1014,13 +1107,12 @@
             </td>
           </tr>`).join("");
 
-      // Select for sales
+      // Select
       const sel = document.getElementById("select-plagg");
       const available = inkop.filter(i => !sold.includes(i.namn.toLowerCase()));
       sel.innerHTML = `<option value="">Välj plagg...</option>` +
         available.map(i => `<option value="${i.id}">${escapeHtml(i.namn)} (${formatKr(i.pris)})</option>`).join("");
 
-      // Update charts if on statistik page
       if (document.getElementById("page-statistik").classList.contains("active")) {
         updateCharts();
       }
@@ -1035,7 +1127,6 @@
       const iLager = inkop.filter(i => !sold.includes(i.namn.toLowerCase())).length;
       const soldCount = forsaljningar.length;
 
-      // Summary text
       const summary = document.getElementById("stats-summary");
       summary.innerHTML = `
         <div>Antal inköp: <strong style="color:var(--text)">${inkop.length}</strong></div>
@@ -1046,7 +1137,6 @@
         <div>Skyldigt belopp: <strong style="color:var(--orange)">${formatKr(skulder.reduce((s,k)=>s+Number(k.belopp),0))}</strong></div>
       `;
 
-      // Destroy old charts
       Object.values(charts).forEach(c => { if (c) c.destroy(); });
 
       const chartDefaults = {
@@ -1069,7 +1159,6 @@
         }
       };
 
-      // 1. Inköp vs Försäljning (bar)
       charts.inkopFors = new Chart(document.getElementById("chart-inkop-fors"), {
         type: 'bar',
         data: {
@@ -1084,15 +1173,11 @@
         },
         options: {
           ...chartDefaults,
-          plugins: {
-            ...chartDefaults.plugins,
-            legend: { display: false }
-          }
+          plugins: { ...chartDefaults.plugins, legend: { display: false } }
         }
       });
 
-      // 2. Vinst per försäljning
-      const vinstLabels = forsaljningar.map((f, i) => f.namn.length > 12 ? f.namn.slice(0, 12) + '…' : f.namn);
+      const vinstLabels = forsaljningar.map(f => f.namn.length > 12 ? f.namn.slice(0, 12) + '…' : f.namn);
       const vinstData = forsaljningar.map(f => Number(f.saltFor) - Number(f.inkopsPris));
 
       charts.vinst = new Chart(document.getElementById("chart-vinst"), {
@@ -1108,30 +1193,26 @@
         },
         options: {
           ...chartDefaults,
-          plugins: {
-            ...chartDefaults.plugins,
-            legend: { display: false }
-          }
+          plugins: { ...chartDefaults.plugins, legend: { display: false } }
         }
       });
 
-      // 3. Utveckling över tid (line) – based on purchase dates + sales
-      // Build cumulative data by date
+      // Utveckling över tid
       const events = [];
       inkop.forEach(i => events.push({ date: i.datum, type: 'inkop', amount: Number(i.pris) }));
       forsaljningar.forEach(f => {
-        // Find original purchase date if possible, else use today
         const orig = inkop.find(i => i.namn.toLowerCase() === f.namn.toLowerCase());
-        events.push({ date: orig ? orig.datum : new Date().toISOString().slice(0,10), type: 'fors', amount: Number(f.saltFor), profit: Number(f.saltFor) - Number(f.inkopsPris) });
+        events.push({
+          date: orig ? orig.datum : new Date().toISOString().slice(0,10),
+          type: 'fors',
+          amount: Number(f.saltFor),
+          profit: Number(f.saltFor) - Number(f.inkopsPris)
+        });
       });
-
       events.sort((a, b) => a.date.localeCompare(b.date));
 
       let cumInkop = 0, cumFors = 0, cumVinst = 0;
-      const dateLabels = [];
-      const cumInkopData = [], cumForsData = [], cumVinstData = [];
-
-      // Group by unique dates
+      const dateLabels = [], cumInkopData = [], cumForsData = [], cumVinstData = [];
       const byDate = {};
       events.forEach(e => {
         if (!byDate[e.date]) byDate[e.date] = { inkop: 0, fors: 0, vinst: 0 };
@@ -1141,7 +1222,6 @@
           byDate[e.date].vinst += e.profit;
         }
       });
-
       Object.keys(byDate).sort().forEach(d => {
         cumInkop += byDate[d].inkop;
         cumFors += byDate[d].fors;
@@ -1151,12 +1231,9 @@
         cumForsData.push(cumFors);
         cumVinstData.push(cumVinst);
       });
-
       if (dateLabels.length === 0) {
         dateLabels.push('–');
-        cumInkopData.push(0);
-        cumForsData.push(0);
-        cumVinstData.push(0);
+        cumInkopData.push(0); cumForsData.push(0); cumVinstData.push(0);
       }
 
       charts.tid = new Chart(document.getElementById("chart-tid"), {
@@ -1164,45 +1241,19 @@
         data: {
           labels: dateLabels,
           datasets: [
-            {
-              label: 'Kumulativt inköp',
-              data: cumInkopData,
-              borderColor: '#3b82f6',
-              backgroundColor: 'rgba(59, 130, 246, 0.1)',
-              fill: false,
-              tension: 0.3
-            },
-            {
-              label: 'Kumulativ försäljning',
-              data: cumForsData,
-              borderColor: '#22d3ee',
-              backgroundColor: 'rgba(34, 211, 238, 0.1)',
-              fill: false,
-              tension: 0.3
-            },
-            {
-              label: 'Kumulativ vinst',
-              data: cumVinstData,
-              borderColor: '#34d399',
-              backgroundColor: 'rgba(52, 211, 153, 0.1)',
-              fill: true,
-              tension: 0.3
-            }
+            { label: 'Kumulativt inköp', data: cumInkopData, borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.1)', fill: false, tension: 0.3 },
+            { label: 'Kumulativ försäljning', data: cumForsData, borderColor: '#22d3ee', backgroundColor: 'rgba(34,211,238,0.1)', fill: false, tension: 0.3 },
+            { label: 'Kumulativ vinst', data: cumVinstData, borderColor: '#34d399', backgroundColor: 'rgba(52,211,153,0.1)', fill: true, tension: 0.3 }
           ]
         },
         options: chartDefaults
       });
 
-      // 4. Lagerstatus (doughnut)
       charts.lager = new Chart(document.getElementById("chart-lager"), {
         type: 'doughnut',
         data: {
           labels: ['I lager', 'Sålda'],
-          datasets: [{
-            data: [iLager, soldCount],
-            backgroundColor: ['#22d3ee', '#64748b'],
-            borderWidth: 0
-          }]
+          datasets: [{ data: [iLager, soldCount], backgroundColor: ['#22d3ee', '#64748b'], borderWidth: 0 }]
         },
         options: {
           responsive: true,
@@ -1221,15 +1272,10 @@
     function showPage(name) {
       document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
       document.getElementById("page-" + name).classList.add("active");
-
       document.querySelectorAll(".nav-item").forEach(n => {
         n.classList.toggle("active", n.dataset.page === name);
       });
-
-      if (name === "statistik") {
-        // Small delay so canvas is visible
-        setTimeout(updateCharts, 50);
-      }
+      if (name === "statistik") setTimeout(updateCharts, 50);
     }
 
     // ---------- Modal ----------
@@ -1248,7 +1294,6 @@
       document.getElementById("modal-" + type).classList.remove("open");
     }
 
-    // Close on overlay click
     document.querySelectorAll(".modal-overlay").forEach(ov => {
       ov.addEventListener("click", e => {
         if (e.target === ov) ov.classList.remove("open");
@@ -1334,7 +1379,6 @@
 
     function deleteInkop(id) {
       if (!confirm("Vill du verkligen radera detta inköp?")) return;
-      // Also remove related sales if any
       const item = inkop.find(i => i.id === id);
       if (item) {
         forsaljningar = forsaljningar.filter(f => f.namn.toLowerCase() !== item.namn.toLowerCase());
