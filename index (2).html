@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Business Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0c0e12;
+      --card: #161a22;
+      --card-hover: #1c212b;
+      --border: #2a2f3a;
+      --text: #e8eaed;
+      --muted: #8b929e;
+      --accent: #22d3ee;
+      --accent-dim: #0e7490;
+      --green: #34d399;
+      --red: #f87171;
+      --radius: 14px;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    /* Header */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(12, 14, 18, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      font-size: 1.15rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .logo span {
+      color: var(--accent);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 500;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0c0e12;
+    }
+
+    .btn-primary:hover {
+      background: #67e8f9;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(34, 211, 238, 0.25);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .btn-ghost:hover {
+      background: var(--card);
+      color: var(--text);
+      border-color: #3f4654;
+    }
+
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 0.8rem;
+    }
+
+    /* Layout */
+    .layout {
+      display: flex;
+      min-height: calc(100vh - 65px);
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 220px;
+      padding: 24px 16px;
+      border-right: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      margin-bottom: 4px;
+      user-select: none;
+    }
+
+    .nav-item:hover {
+      background: var(--card);
+      color: var(--text);
+    }
+
+    .nav-item.active {
+      background: rgba(34, 211, 238, 0.1);
+      color: var(--accent);
+    }
+
+    .nav-item svg {
+      width: 18px;
+      height: 18px;
+      opacity: 0.8;
+    }
+
+    /* Main content */
+    .main {
+      flex: 1;
+      padding: 28px 32px;
+      max-width: 960px;
+    }
+
+    .page {
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .page-title {
+      font-size: 1.4rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      letter-spacing: -0.02em;
+    }
+
+    .page-sub {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 28px;
+    }
+
+    /* Stats grid */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-bottom: 32px;
+    }
+
+    @media (min-width: 700px) {
+      .stats {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      transition: all 0.2s ease;
+      cursor: default;
+    }
+
+    .stat-card:hover {
+      border-color: #3f4654;
+      transform: translateY(-2px);
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      font-weight: 400;
+    }
+
+    .stat-value {
+      font-size: 1.55rem;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+    }
+
+    .stat-value.green { color: var(--green); }
+    .stat-value.cyan { color: var(--accent); }
+    .stat-value.white { color: var(--text); }
+
+    /* Cards / sections */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      margin-bottom: 20px;
+      animation: fadeIn 0.35s ease;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th {
+      text-align: left;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--muted);
+      padding: 0 0 12px 0;
+      border-bottom: 1px solid var(--border);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    td {
+      padding: 13px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr {
+      transition: background 0.15s ease;
+    }
+
+    tbody tr:hover {
+      background: rgba(255,255,255,0.02);
+    }
+
+    .price { color: var(--text); }
+    .profit { color: var(--green); font-weight: 500; }
+    .status-lager { color: var(--green); }
+    .status-sold { color: var(--muted); }
+
+    .empty {
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding: 20px 0;
+      text-align: center;
+    }
+
+    /* Quick links on overview */
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .quick-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .quick-card:hover {
+      border-color: var(--accent);
+      background: var(--card-hover);
+      transform: translateY(-2px);
+    }
+
+    .quick-card h3 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .quick-card p {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.25s ease;
+    }
+
+    .modal-overlay.open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 90%;
+      max-width: 420px;
+      padding: 28px;
+      transform: scale(0.95) translateY(10px);
+      transition: all 0.25s ease;
+    }
+
+    .modal-overlay.open .modal {
+      transform: scale(1) translateY(0);
+    }
+
+    .modal h2 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    input, select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+      transition: border-color 0.2s ease;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 24px;
+      justify-content: flex-end;
+    }
+
+    /* Export bar */
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    /* Mobile */
+    @media (max-width: 768px) {
+      .sidebar {
+        display: none;
+      }
+      .main {
+        padding: 20px 16px;
+      }
+      .header {
+        padding: 14px 16px;
+      }
+      .mobile-nav {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        margin-bottom: 20px;
+      }
+      .mobile-nav .nav-item {
+        white-space: nowrap;
+        padding: 8px 14px;
+        font-size: 0.8rem;
+        margin: 0;
+      }
+    }
+
+    @media (min-width: 769px) {
+      .mobile-nav {
+        display: none;
+      }
+    }
+
+    /* Subtle number animation */
+    .stat-value {
+      transition: color 0.3s ease;
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <div class="header-left">
+      <div class="logo">Min <span>Business</span></div>
+    </div>
+    <button class="btn btn-primary" onclick="openModal('inkop')">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      Lägg till plagg
+    </button>
+  </header>
+
+  <div class="layout">
+    <!-- Sidebar -->
+    <nav class="sidebar">
+      <div class="nav-item active" data-page="oversikt" onclick="showPage('oversikt')">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Översikt
+      </div>
+      <div class="nav-item" data-page="inkop" onclick="showPage('inkop')">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+        Inköp
+      </div>
+      <div class="nav-item" data-page="forsaljning" onclick="showPage('forsaljning')">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+        Försäljningar
+      </div>
+      <div class="nav-item" data-page="lager" onclick="showPage('lager')">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
+        Lager
+      </div>
+    </nav>
+
+    <!-- Main -->
+    <main class="main">
+      <!-- Mobile nav -->
+      <div class="mobile-nav">
+        <div class="nav-item active" data-page="oversikt" onclick="showPage('oversikt')">Översikt</div>
+        <div class="nav-item" data-page="inkop" onclick="showPage('inkop')">Inköp</div>
+        <div class="nav-item" data-page="forsaljning" onclick="showPage('forsaljning')">Försäljningar</div>
+        <div class="nav-item" data-page="lager" onclick="showPage('lager')">Lager</div>
+      </div>
+
+      <!-- PAGE: Översikt -->
+      <div class="page active" id="page-oversikt">
+        <h1 class="page-title">Översikt</h1>
+        <p class="page-sub">Sammanfattning av din business</p>
+
+        <div class="stats">
+          <div class="stat-card">
+            <div class="stat-label">Totalt inköp</div>
+            <div class="stat-value white" id="stat-inkop">0 kr</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Försäljning</div>
+            <div class="stat-value green" id="stat-fors">0 kr</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Vinst</div>
+            <div class="stat-value green" id="stat-vinst">0 kr</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Plagg i lager</div>
+            <div class="stat-value cyan" id="stat-lager">0 st</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Gå till sektion</div>
+          </div>
+          <div class="quick-grid">
+            <div class="quick-card" onclick="showPage('inkop')">
+              <h3>Inköp</h3>
+              <p>Se och lägg till inköpta plagg</p>
+            </div>
+            <div class="quick-card" onclick="showPage('forsaljning')">
+              <h3>Försäljningar</h3>
+              <p>Registrera och följ sålda plagg</p>
+            </div>
+            <div class="quick-card" onclick="showPage('lager')">
+              <h3>Lager</h3>
+              <p>Se vad som finns kvar</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <button class="btn btn-ghost btn-sm" onclick="exportCSV()">Exportera till Excel (CSV)</button>
+          <button class="btn btn-ghost btn-sm" onclick="document.getElementById('import-file').click()">Importera från Excel</button>
+          <input type="file" id="import-file" accept=".csv,.xlsx,.xls" style="display:none" onchange="importCSV(event)">
+        </div>
+      </div>
+
+      <!-- PAGE: Inköp -->
+      <div class="page" id="page-inkop">
+        <h1 class="page-title">Inköp</h1>
+        <p class="page-sub">Alla plagg du har köpt in</p>
+
+        <div class="card">
+          <table>
+            <thead>
+              <tr>
+                <th>Plagg</th>
+                <th>Inköpspris</th>
+                <th>Datum</th>
+              </tr>
+            </thead>
+            <tbody id="table-inkop"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PAGE: Försäljningar -->
+      <div class="page" id="page-forsaljning">
+        <h1 class="page-title">Försäljningar</h1>
+        <p class="page-sub">Registrerade försäljningar och vinst</p>
+
+        <div class="toolbar">
+          <button class="btn btn-primary btn-sm" onclick="openModal('salj')">Registrera försäljning</button>
+        </div>
+
+        <div class="card">
+          <table>
+            <thead>
+              <tr>
+                <th>Plagg</th>
+                <th>Sålt för</th>
+                <th>Vinst</th>
+              </tr>
+            </thead>
+            <tbody id="table-fors"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PAGE: Lager -->
+      <div class="page" id="page-lager">
+        <h1 class="page-title">Lager</h1>
+        <p class="page-sub">Här ser du alla plagg som du fortfarande äger och vilka som är sålda</p>
+
+        <div class="card">
+          <table>
+            <thead>
+              <tr>
+                <th>Plagg</th>
+                <th>Inköpspris</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="table-lager"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal: Lägg till plagg (inköp) -->
+  <div class="modal-overlay" id="modal-inkop">
+    <div class="modal">
+      <h2>Lägg till plagg</h2>
+      <div class="form-group">
+        <label>Namn på plagg</label>
+        <input type="text" id="input-namn" placeholder="t.ex. Nike hoodie">
+      </div>
+      <div class="form-group">
+        <label>Inköpspris (kr)</label>
+        <input type="number" id="input-pris" placeholder="150" min="0">
+      </div>
+      <div class="form-group">
+        <label>Datum</label>
+        <input type="date" id="input-datum">
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeModal('inkop')">Avbryt</button>
+        <button class="btn btn-primary" onclick="addInkop()">Spara</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Registrera försäljning -->
+  <div class="modal-overlay" id="modal-salj">
+    <div class="modal">
+      <h2>Registrera försäljning</h2>
+      <div class="form-group">
+        <label>Plagg (från lager)</label>
+        <select id="select-plagg">
+          <option value="">Välj plagg...</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Sålt för (kr)</label>
+        <input type="number" id="input-saltfor" placeholder="350" min="0">
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeModal('salj')">Avbryt</button>
+        <button class="btn btn-primary" onclick="addForsaljning()">Spara</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Data ----------
+    const defaultInkop = [
+      { id: 1, namn: "Nike hoodie", pris: 150, datum: "2025-11-25" },
+      { id: 2, namn: "Ralph Lauren tröja", pris: 200, datum: "2025-11-26" }
+    ];
+    const defaultFors = [
+      { id: 1, namn: "Nike hoodie", saltFor: 350, inkopsPris: 150 },
+      { id: 2, namn: "Ralph Lauren", saltFor: 400, inkopsPris: 200 }
+    ];
+
+    let inkop = [];
+    let forsaljningar = [];
+    let nextId = 3;
+
+    function load() {
+      try {
+        const sInkop = localStorage.getItem("biz_inkop");
+        const sFors = localStorage.getItem("biz_fors");
+        const sNext = localStorage.getItem("biz_next");
+        if (sInkop) {
+          inkop = JSON.parse(sInkop);
+          forsaljningar = JSON.parse(sFors || "[]");
+          nextId = parseInt(sNext || "3", 10);
+        } else {
+          inkop = structuredClone(defaultInkop);
+          forsaljningar = structuredClone(defaultFors);
+          nextId = 3;
+          save();
+        }
+      } catch (e) {
+        inkop = structuredClone(defaultInkop);
+        forsaljningar = structuredClone(defaultFors);
+        nextId = 3;
+      }
+      render();
+    }
+
+    function save() {
+      localStorage.setItem("biz_inkop", JSON.stringify(inkop));
+      localStorage.setItem("biz_fors", JSON.stringify(forsaljningar));
+      localStorage.setItem("biz_next", String(nextId));
+    }
+
+    // ---------- Helpers ----------
+    function formatKr(n) {
+      return Number(n).toLocaleString("sv-SE") + " kr";
+    }
+    function formatDate(d) {
+      if (!d) return "–";
+      const [y, m, day] = d.split("-");
+      return `${day}/${m}`;
+    }
+    function soldNames() {
+      return forsaljningar.map(f => f.namn.toLowerCase());
+    }
+
+    // ---------- Render ----------
+    function render() {
+      const totalInkop = inkop.reduce((s, i) => s + Number(i.pris), 0);
+      const totalFors = forsaljningar.reduce((s, f) => s + Number(f.saltFor), 0);
+      const totalVinst = forsaljningar.reduce((s, f) => s + (Number(f.saltFor) - Number(f.inkopsPris)), 0);
+      const sold = soldNames();
+      const iLager = inkop.filter(i => !sold.includes(i.namn.toLowerCase())).length;
+
+      document.getElementById("stat-inkop").textContent = formatKr(totalInkop);
+      document.getElementById("stat-fors").textContent = formatKr(totalFors);
+      document.getElementById("stat-vinst").textContent = formatKr(totalVinst);
+      document.getElementById("stat-lager").textContent = iLager + " st";
+
+      // Inköp table
+      const tInkop = document.getElementById("table-inkop");
+      tInkop.innerHTML = inkop.length === 0
+        ? `<tr><td colspan="3" class="empty">Inga inköp ännu</td></tr>`
+        : inkop.map(i => `
+          <tr>
+            <td>${escapeHtml(i.namn)}</td>
+            <td class="price">${formatKr(i.pris)}</td>
+            <td>${formatDate(i.datum)}</td>
+          </tr>`).join("");
+
+      // Försäljningar table
+      const tFors = document.getElementById("table-fors");
+      tFors.innerHTML = forsaljningar.length === 0
+        ? `<tr><td colspan="3" class="empty">Inga försäljningar ännu</td></tr>`
+        : forsaljningar.map(f => {
+            const v = Number(f.saltFor) - Number(f.inkopsPris);
+            return `
+              <tr>
+                <td>${escapeHtml(f.namn)}</td>
+                <td class="price">${formatKr(f.saltFor)}</td>
+                <td class="profit">${formatKr(v)}</td>
+              </tr>`;
+          }).join("");
+
+      // Lager table
+      const tLager = document.getElementById("table-lager");
+      tLager.innerHTML = inkop.length === 0
+        ? `<tr><td colspan="3" class="empty">Inget i lager</td></tr>`
+        : inkop.map(i => {
+            const isSold = sold.includes(i.namn.toLowerCase());
+            return `
+              <tr>
+                <td>${escapeHtml(i.namn)}</td>
+                <td class="price">${formatKr(i.pris)}</td>
+                <td class="${isSold ? 'status-sold' : 'status-lager'}">${isSold ? "Såld" : "I lager"}</td>
+              </tr>`;
+          }).join("");
+
+      // Select for sales
+      const sel = document.getElementById("select-plagg");
+      const available = inkop.filter(i => !sold.includes(i.namn.toLowerCase()));
+      sel.innerHTML = `<option value="">Välj plagg...</option>` +
+        available.map(i => `<option value="${i.id}">${escapeHtml(i.namn)} (${formatKr(i.pris)})</option>`).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // ---------- Navigation ----------
+    function showPage(name) {
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+      document.getElementById("page-" + name).classList.add("active");
+
+      document.querySelectorAll(".nav-item").forEach(n => {
+        n.classList.toggle("active", n.dataset.page === name);
+      });
+    }
+
+    // ---------- Modal ----------
+    function openModal(type) {
+      document.getElementById("modal-" + type).classList.add("open");
+      if (type === "inkop") {
+        document.getElementById("input-datum").value = new Date().toISOString().slice(0, 10);
+        setTimeout(() => document.getElementById("input-namn").focus(), 100);
+      }
+    }
+    function closeModal(type) {
+      document.getElementById("modal-" + type).classList.remove("open");
+    }
+
+    // Close on overlay click
+    document.querySelectorAll(".modal-overlay").forEach(ov => {
+      ov.addEventListener("click", e => {
+        if (e.target === ov) ov.classList.remove("open");
+      });
+    });
+
+    // ---------- Actions ----------
+    function addInkop() {
+      const namn = document.getElementById("input-namn").value.trim();
+      const pris = parseFloat(document.getElementById("input-pris").value);
+      const datum = document.getElementById("input-datum").value;
+
+      if (!namn || isNaN(pris) || pris < 0) {
+        alert("Fyll i namn och ett giltigt inköpspris.");
+        return;
+      }
+
+      inkop.push({
+        id: nextId++,
+        namn,
+        pris,
+        datum: datum || new Date().toISOString().slice(0, 10)
+      });
+
+      document.getElementById("input-namn").value = "";
+      document.getElementById("input-pris").value = "";
+      closeModal("inkop");
+      save();
+      render();
+    }
+
+    function addForsaljning() {
+      const id = parseInt(document.getElementById("select-plagg").value, 10);
+      const saltFor = parseFloat(document.getElementById("input-saltfor").value);
+
+      if (!id || isNaN(saltFor) || saltFor < 0) {
+        alert("Välj ett plagg och ange försäljningspris.");
+        return;
+      }
+
+      const item = inkop.find(i => i.id === id);
+      if (!item) return;
+
+      forsaljningar.push({
+        id: nextId++,
+        namn: item.namn,
+        saltFor,
+        inkopsPris: item.pris
+      });
+
+      document.getElementById("input-saltfor").value = "";
+      closeModal("salj");
+      save();
+      render();
+    }
+
+    // ---------- Excel / CSV ----------
+    function exportCSV() {
+      let csv = "Typ,Plagg,Inköpspris,Sålt för,Vinst,Datum,Status\n";
+
+      inkop.forEach(i => {
+        const isSold = soldNames().includes(i.namn.toLowerCase());
+        const fors = forsaljningar.find(f => f.namn.toLowerCase() === i.namn.toLowerCase());
+        const vinst = fors ? fors.saltFor - i.pris : "";
+        csv += `Inköp,"${i.namn}",${i.pris},${fors ? fors.saltFor : ""},${vinst},${i.datum},${isSold ? "Såld" : "I lager"}\n`;
+      });
+
+      // Also list pure sales if needed
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "business-data.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importCSV(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const text = e.target.result;
+          const lines = text.split(/\r?\n/).filter(l => l.trim());
+          if (lines.length < 2) {
+            alert("Filen verkar tom.");
+            return;
+          }
+
+          // Simple CSV parse (expects header)
+          const newInkop = [];
+          let idCounter = 1;
+
+          for (let i = 1; i < lines.length; i++) {
+            const cols = parseCSVLine(lines[i]);
+            if (cols.length < 3) continue;
+            const namn = cols[1]?.replace(/^"|"$/g, "").trim();
+            const pris = parseFloat(cols[2]);
+            const datum = cols[5] || new Date().toISOString().slice(0, 10);
+            if (namn && !isNaN(pris)) {
+              newInkop.push({ id: idCounter++, namn, pris, datum });
+            }
+          }
+
+          if (newInkop.length === 0) {
+            alert("Kunde inte hitta giltiga rader. Kontrollera att filen är en CSV exporterad från denna sida.");
+            return;
+          }
+
+          if (confirm(`Importera ${newInkop.length} plagg? Befintlig data skrivs över.`)) {
+            inkop = newInkop;
+            forsaljningar = []; // reset sales on full import for simplicity
+            nextId = idCounter;
+            save();
+            render();
+            alert("Import klar!");
+          }
+        } catch (err) {
+          alert("Kunde inte läsa filen.");
+        }
+        event.target.value = "";
+      };
+      reader.readAsText(file, "UTF-8");
+    }
+
+    function parseCSVLine(line) {
+      const result = [];
+      let current = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const c = line[i];
+        if (c === '"') inQuotes = !inQuotes;
+        else if (c === "," && !inQuotes) {
+          result.push(current);
+          current = "";
+        } else current += c;
+      }
+      result.push(current);
+      return result;
+    }
+
+    // ---------- Start ----------
+    document.getElementById("input-datum").value = new Date().toISOString().slice(0, 10);
+    load();
+  </script>
+</body>
+</html>
