@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Business Dashboard</title>
+  <title>NSell – Business Dashboard</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
       --bg: #0c0e12;
@@ -19,6 +20,7 @@
       --accent-dim: #0e7490;
       --green: #34d399;
       --red: #f87171;
+      --orange: #fbbf24;
       --radius: 14px;
     }
 
@@ -59,9 +61,9 @@
     }
 
     .logo {
-      font-size: 1.15rem;
-      font-weight: 600;
-      letter-spacing: -0.02em;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
     }
 
     .logo span {
@@ -103,6 +105,19 @@
       background: var(--card);
       color: var(--text);
       border-color: #3f4654;
+    }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--red);
+      border: 1px solid rgba(248, 113, 113, 0.3);
+      padding: 6px 10px;
+      font-size: 0.75rem;
+    }
+
+    .btn-danger:hover {
+      background: rgba(248, 113, 113, 0.1);
+      border-color: var(--red);
     }
 
     .btn-sm {
@@ -153,13 +168,14 @@
       width: 18px;
       height: 18px;
       opacity: 0.8;
+      flex-shrink: 0;
     }
 
     /* Main content */
     .main {
       flex: 1;
       padding: 28px 32px;
-      max-width: 960px;
+      max-width: 1100px;
     }
 
     .page {
@@ -228,11 +244,14 @@
       font-size: 1.55rem;
       font-weight: 600;
       letter-spacing: -0.03em;
+      transition: color 0.3s ease;
     }
 
     .stat-value.green { color: var(--green); }
     .stat-value.cyan { color: var(--accent); }
     .stat-value.white { color: var(--text); }
+    .stat-value.red { color: var(--red); }
+    .stat-value.orange { color: var(--orange); }
 
     /* Cards / sections */
     .card {
@@ -249,6 +268,8 @@
       align-items: center;
       justify-content: space-between;
       margin-bottom: 18px;
+      gap: 12px;
+      flex-wrap: wrap;
     }
 
     .card-title {
@@ -277,6 +298,7 @@
       padding: 13px 0;
       border-bottom: 1px solid var(--border);
       font-size: 0.9rem;
+      vertical-align: middle;
     }
 
     tr:last-child td {
@@ -295,6 +317,7 @@
     .profit { color: var(--green); font-weight: 500; }
     .status-lager { color: var(--green); }
     .status-sold { color: var(--muted); }
+    .status-skyldig { color: var(--orange); }
 
     .empty {
       color: var(--muted);
@@ -306,7 +329,7 @@
     /* Quick links on overview */
     .quick-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
       gap: 12px;
       margin-top: 8px;
     }
@@ -366,6 +389,8 @@
       padding: 28px;
       transform: scale(0.95) translateY(10px);
       transition: all 0.25s ease;
+      max-height: 90vh;
+      overflow-y: auto;
     }
 
     .modal-overlay.open .modal {
@@ -390,7 +415,7 @@
       font-weight: 500;
     }
 
-    input, select {
+    input, select, textarea {
       width: 100%;
       background: var(--bg);
       border: 1px solid var(--border);
@@ -402,9 +427,14 @@
       transition: border-color 0.2s ease;
     }
 
-    input:focus, select:focus {
+    input:focus, select:focus, textarea:focus {
       outline: none;
       border-color: var(--accent);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 70px;
     }
 
     .modal-actions {
@@ -414,12 +444,39 @@
       justify-content: flex-end;
     }
 
-    /* Export bar */
+    /* Toolbar */
     .toolbar {
       display: flex;
       gap: 10px;
       margin-bottom: 20px;
       flex-wrap: wrap;
+    }
+
+    /* Charts */
+    .chart-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    @media (min-width: 800px) {
+      .chart-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .chart-container {
+      position: relative;
+      height: 260px;
+      width: 100%;
+    }
+
+    .chart-full {
+      grid-column: 1 / -1;
+    }
+
+    .chart-full .chart-container {
+      height: 300px;
     }
 
     /* Mobile */
@@ -439,6 +496,7 @@
         overflow-x: auto;
         padding-bottom: 4px;
         margin-bottom: 20px;
+        -webkit-overflow-scrolling: touch;
       }
       .mobile-nav .nav-item {
         white-space: nowrap;
@@ -454,9 +512,20 @@
       }
     }
 
-    /* Subtle number animation */
-    .stat-value {
-      transition: color 0.3s ease;
+    .actions-cell {
+      width: 80px;
+      text-align: right;
+    }
+
+    .debt-total {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--orange);
+      margin-bottom: 16px;
+    }
+
+    .debt-total.zero {
+      color: var(--green);
     }
   </style>
 </head>
@@ -464,7 +533,7 @@
   <!-- Header -->
   <header class="header">
     <div class="header-left">
-      <div class="logo">Min <span>Business</span></div>
+      <div class="logo">N<span>Sell</span></div>
     </div>
     <button class="btn btn-primary" onclick="openModal('inkop')">
       <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
@@ -491,6 +560,14 @@
         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
         Lager
       </div>
+      <div class="nav-item" data-page="skyldig" onclick="showPage('skyldig')">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/><circle cx="12" cy="12" r="10" stroke-dasharray="2 2"/></svg>
+        Skyldig
+      </div>
+      <div class="nav-item" data-page="statistik" onclick="showPage('statistik')">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+        Statistik
+      </div>
     </nav>
 
     <!-- Main -->
@@ -501,6 +578,8 @@
         <div class="nav-item" data-page="inkop" onclick="showPage('inkop')">Inköp</div>
         <div class="nav-item" data-page="forsaljning" onclick="showPage('forsaljning')">Försäljningar</div>
         <div class="nav-item" data-page="lager" onclick="showPage('lager')">Lager</div>
+        <div class="nav-item" data-page="skyldig" onclick="showPage('skyldig')">Skyldig</div>
+        <div class="nav-item" data-page="statistik" onclick="showPage('statistik')">Statistik</div>
       </div>
 
       <!-- PAGE: Översikt -->
@@ -527,6 +606,13 @@
           </div>
         </div>
 
+        <div class="stats" style="margin-top: -16px;">
+          <div class="stat-card">
+            <div class="stat-label">Skyldigt belopp</div>
+            <div class="stat-value orange" id="stat-skyldig">0 kr</div>
+          </div>
+        </div>
+
         <div class="card">
           <div class="card-header">
             <div class="card-title">Gå till sektion</div>
@@ -544,13 +630,15 @@
               <h3>Lager</h3>
               <p>Se vad som finns kvar</p>
             </div>
+            <div class="quick-card" onclick="showPage('skyldig')">
+              <h3>Skyldig</h3>
+              <p>Pengar du är skyldig</p>
+            </div>
+            <div class="quick-card" onclick="showPage('statistik')">
+              <h3>Statistik</h3>
+              <p>Grafer och utveckling</p>
+            </div>
           </div>
-        </div>
-
-        <div class="toolbar">
-          <button class="btn btn-ghost btn-sm" onclick="exportCSV()">Exportera till Excel (CSV)</button>
-          <button class="btn btn-ghost btn-sm" onclick="document.getElementById('import-file').click()">Importera från Excel</button>
-          <input type="file" id="import-file" accept=".csv,.xlsx,.xls" style="display:none" onchange="importCSV(event)">
         </div>
       </div>
 
@@ -559,6 +647,10 @@
         <h1 class="page-title">Inköp</h1>
         <p class="page-sub">Alla plagg du har köpt in</p>
 
+        <div class="toolbar">
+          <button class="btn btn-primary btn-sm" onclick="openModal('inkop')">Lägg till plagg</button>
+        </div>
+
         <div class="card">
           <table>
             <thead>
@@ -566,6 +658,7 @@
                 <th>Plagg</th>
                 <th>Inköpspris</th>
                 <th>Datum</th>
+                <th class="actions-cell"></th>
               </tr>
             </thead>
             <tbody id="table-inkop"></tbody>
@@ -589,6 +682,7 @@
                 <th>Plagg</th>
                 <th>Sålt för</th>
                 <th>Vinst</th>
+                <th class="actions-cell"></th>
               </tr>
             </thead>
             <tbody id="table-fors"></tbody>
@@ -608,10 +702,88 @@
                 <th>Plagg</th>
                 <th>Inköpspris</th>
                 <th>Status</th>
+                <th class="actions-cell"></th>
               </tr>
             </thead>
             <tbody id="table-lager"></tbody>
           </table>
+        </div>
+      </div>
+
+      <!-- PAGE: Skyldig -->
+      <div class="page" id="page-skyldig">
+        <h1 class="page-title">Skyldig</h1>
+        <p class="page-sub">Pengar du är skyldig och behöver betala tillbaka</p>
+
+        <div class="toolbar">
+          <button class="btn btn-primary btn-sm" onclick="openModal('skyldig')">Lägg till skuld</button>
+        </div>
+
+        <div class="card">
+          <div class="debt-total" id="debt-total">Totalt skyldigt: 0 kr</div>
+          <table>
+            <thead>
+              <tr>
+                <th>Beskrivning</th>
+                <th>Belopp</th>
+                <th>Till vem</th>
+                <th>Datum</th>
+                <th class="actions-cell"></th>
+              </tr>
+            </thead>
+            <tbody id="table-skyldig"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PAGE: Statistik -->
+      <div class="page" id="page-statistik">
+        <h1 class="page-title">Statistik</h1>
+        <p class="page-sub">Överblick över hur det gått</p>
+
+        <div class="chart-grid">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Inköp vs Försäljning</div>
+            </div>
+            <div class="chart-container">
+              <canvas id="chart-inkop-fors"></canvas>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Vinst per försäljning</div>
+            </div>
+            <div class="chart-container">
+              <canvas id="chart-vinst"></canvas>
+            </div>
+          </div>
+
+          <div class="card chart-full">
+            <div class="card-header">
+              <div class="card-title">Utveckling över tid</div>
+            </div>
+            <div class="chart-container">
+              <canvas id="chart-tid"></canvas>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Lagerstatus</div>
+            </div>
+            <div class="chart-container">
+              <canvas id="chart-lager"></canvas>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Sammanfattning</div>
+            </div>
+            <div id="stats-summary" style="padding: 8px 0; font-size: 0.9rem; color: var(--muted); line-height: 1.8;"></div>
+          </div>
         </div>
       </div>
     </main>
@@ -661,48 +833,80 @@
     </div>
   </div>
 
-  <script>
-    // ---------- Data ----------
-    const defaultInkop = [
-      { id: 1, namn: "Nike hoodie", pris: 150, datum: "2025-11-25" },
-      { id: 2, namn: "Ralph Lauren tröja", pris: 200, datum: "2025-11-26" }
-    ];
-    const defaultFors = [
-      { id: 1, namn: "Nike hoodie", saltFor: 350, inkopsPris: 150 },
-      { id: 2, namn: "Ralph Lauren", saltFor: 400, inkopsPris: 200 }
-    ];
+  <!-- Modal: Lägg till skuld -->
+  <div class="modal-overlay" id="modal-skyldig">
+    <div class="modal">
+      <h2>Lägg till skuld</h2>
+      <div class="form-group">
+        <label>Beskrivning</label>
+        <input type="text" id="input-skuld-beskrivning" placeholder="t.ex. Lån till inköp">
+      </div>
+      <div class="form-group">
+        <label>Belopp (kr)</label>
+        <input type="number" id="input-skuld-belopp" placeholder="500" min="0">
+      </div>
+      <div class="form-group">
+        <label>Till vem</label>
+        <input type="text" id="input-skuld-till" placeholder="t.ex. Kompis / Bank">
+      </div>
+      <div class="form-group">
+        <label>Datum</label>
+        <input type="date" id="input-skuld-datum">
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeModal('skyldig')">Avbryt</button>
+        <button class="btn btn-primary" onclick="addSkuld()">Spara</button>
+      </div>
+    </div>
+  </div>
 
+  <script>
+    // ---------- Data (starts empty, persists in localStorage) ----------
     let inkop = [];
     let forsaljningar = [];
-    let nextId = 3;
+    let skulder = [];
+    let nextId = 1;
+
+    let charts = {
+      inkopFors: null,
+      vinst: null,
+      tid: null,
+      lager: null
+    };
 
     function load() {
       try {
-        const sInkop = localStorage.getItem("biz_inkop");
-        const sFors = localStorage.getItem("biz_fors");
-        const sNext = localStorage.getItem("biz_next");
+        const sInkop = localStorage.getItem("nsell_inkop");
+        const sFors = localStorage.getItem("nsell_fors");
+        const sSkuld = localStorage.getItem("nsell_skuld");
+        const sNext = localStorage.getItem("nsell_next");
         if (sInkop) {
           inkop = JSON.parse(sInkop);
           forsaljningar = JSON.parse(sFors || "[]");
-          nextId = parseInt(sNext || "3", 10);
+          skulder = JSON.parse(sSkuld || "[]");
+          nextId = parseInt(sNext || "1", 10);
         } else {
-          inkop = structuredClone(defaultInkop);
-          forsaljningar = structuredClone(defaultFors);
-          nextId = 3;
+          // Start completely empty
+          inkop = [];
+          forsaljningar = [];
+          skulder = [];
+          nextId = 1;
           save();
         }
       } catch (e) {
-        inkop = structuredClone(defaultInkop);
-        forsaljningar = structuredClone(defaultFors);
-        nextId = 3;
+        inkop = [];
+        forsaljningar = [];
+        skulder = [];
+        nextId = 1;
       }
       render();
     }
 
     function save() {
-      localStorage.setItem("biz_inkop", JSON.stringify(inkop));
-      localStorage.setItem("biz_fors", JSON.stringify(forsaljningar));
-      localStorage.setItem("biz_next", String(nextId));
+      localStorage.setItem("nsell_inkop", JSON.stringify(inkop));
+      localStorage.setItem("nsell_fors", JSON.stringify(forsaljningar));
+      localStorage.setItem("nsell_skuld", JSON.stringify(skulder));
+      localStorage.setItem("nsell_next", String(nextId));
     }
 
     // ---------- Helpers ----------
@@ -717,6 +921,13 @@
     function soldNames() {
       return forsaljningar.map(f => f.namn.toLowerCase());
     }
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
 
     // ---------- Render ----------
     function render() {
@@ -725,27 +936,34 @@
       const totalVinst = forsaljningar.reduce((s, f) => s + (Number(f.saltFor) - Number(f.inkopsPris)), 0);
       const sold = soldNames();
       const iLager = inkop.filter(i => !sold.includes(i.namn.toLowerCase())).length;
+      const totalSkuld = skulder.reduce((s, k) => s + Number(k.belopp), 0);
 
       document.getElementById("stat-inkop").textContent = formatKr(totalInkop);
       document.getElementById("stat-fors").textContent = formatKr(totalFors);
-      document.getElementById("stat-vinst").textContent = formatKr(totalVinst);
+      const vinstEl = document.getElementById("stat-vinst");
+      vinstEl.textContent = formatKr(totalVinst);
+      vinstEl.className = "stat-value " + (totalVinst >= 0 ? "green" : "red");
       document.getElementById("stat-lager").textContent = iLager + " st";
+      document.getElementById("stat-skyldig").textContent = formatKr(totalSkuld);
 
       // Inköp table
       const tInkop = document.getElementById("table-inkop");
       tInkop.innerHTML = inkop.length === 0
-        ? `<tr><td colspan="3" class="empty">Inga inköp ännu</td></tr>`
+        ? `<tr><td colspan="4" class="empty">Inga inköp ännu</td></tr>`
         : inkop.map(i => `
           <tr>
             <td>${escapeHtml(i.namn)}</td>
             <td class="price">${formatKr(i.pris)}</td>
             <td>${formatDate(i.datum)}</td>
+            <td class="actions-cell">
+              <button class="btn btn-danger" onclick="deleteInkop(${i.id})" title="Radera">Radera</button>
+            </td>
           </tr>`).join("");
 
       // Försäljningar table
       const tFors = document.getElementById("table-fors");
       tFors.innerHTML = forsaljningar.length === 0
-        ? `<tr><td colspan="3" class="empty">Inga försäljningar ännu</td></tr>`
+        ? `<tr><td colspan="4" class="empty">Inga försäljningar ännu</td></tr>`
         : forsaljningar.map(f => {
             const v = Number(f.saltFor) - Number(f.inkopsPris);
             return `
@@ -753,13 +971,16 @@
                 <td>${escapeHtml(f.namn)}</td>
                 <td class="price">${formatKr(f.saltFor)}</td>
                 <td class="profit">${formatKr(v)}</td>
+                <td class="actions-cell">
+                  <button class="btn btn-danger" onclick="deleteForsaljning(${f.id})" title="Radera">Radera</button>
+                </td>
               </tr>`;
           }).join("");
 
       // Lager table
       const tLager = document.getElementById("table-lager");
       tLager.innerHTML = inkop.length === 0
-        ? `<tr><td colspan="3" class="empty">Inget i lager</td></tr>`
+        ? `<tr><td colspan="4" class="empty">Inget i lager</td></tr>`
         : inkop.map(i => {
             const isSold = sold.includes(i.namn.toLowerCase());
             return `
@@ -767,22 +988,232 @@
                 <td>${escapeHtml(i.namn)}</td>
                 <td class="price">${formatKr(i.pris)}</td>
                 <td class="${isSold ? 'status-sold' : 'status-lager'}">${isSold ? "Såld" : "I lager"}</td>
+                <td class="actions-cell">
+                  ${!isSold ? `<button class="btn btn-danger" onclick="deleteInkop(${i.id})" title="Radera">Radera</button>` : ""}
+                </td>
               </tr>`;
           }).join("");
+
+      // Skyldig table
+      const tSkuld = document.getElementById("table-skyldig");
+      const debtTotalEl = document.getElementById("debt-total");
+      debtTotalEl.textContent = "Totalt skyldigt: " + formatKr(totalSkuld);
+      debtTotalEl.className = "debt-total" + (totalSkuld === 0 ? " zero" : "");
+
+      tSkuld.innerHTML = skulder.length === 0
+        ? `<tr><td colspan="5" class="empty">Inga skulder registrerade – bra jobbat!</td></tr>`
+        : skulder.map(k => `
+          <tr>
+            <td>${escapeHtml(k.beskrivning)}</td>
+            <td class="status-skyldig">${formatKr(k.belopp)}</td>
+            <td>${escapeHtml(k.till || "–")}</td>
+            <td>${formatDate(k.datum)}</td>
+            <td class="actions-cell">
+              <button class="btn btn-danger" onclick="deleteSkuld(${k.id})" title="Radera">Radera</button>
+            </td>
+          </tr>`).join("");
 
       // Select for sales
       const sel = document.getElementById("select-plagg");
       const available = inkop.filter(i => !sold.includes(i.namn.toLowerCase()));
       sel.innerHTML = `<option value="">Välj plagg...</option>` +
         available.map(i => `<option value="${i.id}">${escapeHtml(i.namn)} (${formatKr(i.pris)})</option>`).join("");
+
+      // Update charts if on statistik page
+      if (document.getElementById("page-statistik").classList.contains("active")) {
+        updateCharts();
+      }
     }
 
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    // ---------- Charts ----------
+    function updateCharts() {
+      const totalInkop = inkop.reduce((s, i) => s + Number(i.pris), 0);
+      const totalFors = forsaljningar.reduce((s, f) => s + Number(f.saltFor), 0);
+      const totalVinst = forsaljningar.reduce((s, f) => s + (Number(f.saltFor) - Number(f.inkopsPris)), 0);
+      const sold = soldNames();
+      const iLager = inkop.filter(i => !sold.includes(i.namn.toLowerCase())).length;
+      const soldCount = forsaljningar.length;
+
+      // Summary text
+      const summary = document.getElementById("stats-summary");
+      summary.innerHTML = `
+        <div>Antal inköp: <strong style="color:var(--text)">${inkop.length}</strong></div>
+        <div>Antal försäljningar: <strong style="color:var(--text)">${soldCount}</strong></div>
+        <div>Plagg i lager: <strong style="color:var(--accent)">${iLager}</strong></div>
+        <div>Total vinst: <strong style="color:${totalVinst >= 0 ? 'var(--green)' : 'var(--red)'}">${formatKr(totalVinst)}</strong></div>
+        <div>Genomsnittlig vinst per försäljning: <strong style="color:var(--text)">${soldCount ? formatKr(totalVinst / soldCount) : "–"}</strong></div>
+        <div>Skyldigt belopp: <strong style="color:var(--orange)">${formatKr(skulder.reduce((s,k)=>s+Number(k.belopp),0))}</strong></div>
+      `;
+
+      // Destroy old charts
+      Object.values(charts).forEach(c => { if (c) c.destroy(); });
+
+      const chartDefaults = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            labels: { color: '#8b929e', font: { family: 'Poppins', size: 12 } }
+          }
+        },
+        scales: {
+          x: {
+            ticks: { color: '#8b929e', font: { family: 'Poppins', size: 11 } },
+            grid: { color: 'rgba(42,47,58,0.5)' }
+          },
+          y: {
+            ticks: { color: '#8b929e', font: { family: 'Poppins', size: 11 } },
+            grid: { color: 'rgba(42,47,58,0.5)' }
+          }
+        }
+      };
+
+      // 1. Inköp vs Försäljning (bar)
+      charts.inkopFors = new Chart(document.getElementById("chart-inkop-fors"), {
+        type: 'bar',
+        data: {
+          labels: ['Inköp', 'Försäljning', 'Vinst'],
+          datasets: [{
+            label: 'Belopp (kr)',
+            data: [totalInkop, totalFors, totalVinst],
+            backgroundColor: ['#3b82f6', '#22d3ee', totalVinst >= 0 ? '#34d399' : '#f87171'],
+            borderRadius: 8,
+            borderSkipped: false
+          }]
+        },
+        options: {
+          ...chartDefaults,
+          plugins: {
+            ...chartDefaults.plugins,
+            legend: { display: false }
+          }
+        }
+      });
+
+      // 2. Vinst per försäljning
+      const vinstLabels = forsaljningar.map((f, i) => f.namn.length > 12 ? f.namn.slice(0, 12) + '…' : f.namn);
+      const vinstData = forsaljningar.map(f => Number(f.saltFor) - Number(f.inkopsPris));
+
+      charts.vinst = new Chart(document.getElementById("chart-vinst"), {
+        type: 'bar',
+        data: {
+          labels: vinstLabels.length ? vinstLabels : ['Inga data'],
+          datasets: [{
+            label: 'Vinst (kr)',
+            data: vinstData.length ? vinstData : [0],
+            backgroundColor: vinstData.map(v => v >= 0 ? 'rgba(52, 211, 153, 0.7)' : 'rgba(248, 113, 113, 0.7)'),
+            borderRadius: 6
+          }]
+        },
+        options: {
+          ...chartDefaults,
+          plugins: {
+            ...chartDefaults.plugins,
+            legend: { display: false }
+          }
+        }
+      });
+
+      // 3. Utveckling över tid (line) – based on purchase dates + sales
+      // Build cumulative data by date
+      const events = [];
+      inkop.forEach(i => events.push({ date: i.datum, type: 'inkop', amount: Number(i.pris) }));
+      forsaljningar.forEach(f => {
+        // Find original purchase date if possible, else use today
+        const orig = inkop.find(i => i.namn.toLowerCase() === f.namn.toLowerCase());
+        events.push({ date: orig ? orig.datum : new Date().toISOString().slice(0,10), type: 'fors', amount: Number(f.saltFor), profit: Number(f.saltFor) - Number(f.inkopsPris) });
+      });
+
+      events.sort((a, b) => a.date.localeCompare(b.date));
+
+      let cumInkop = 0, cumFors = 0, cumVinst = 0;
+      const dateLabels = [];
+      const cumInkopData = [], cumForsData = [], cumVinstData = [];
+
+      // Group by unique dates
+      const byDate = {};
+      events.forEach(e => {
+        if (!byDate[e.date]) byDate[e.date] = { inkop: 0, fors: 0, vinst: 0 };
+        if (e.type === 'inkop') byDate[e.date].inkop += e.amount;
+        else {
+          byDate[e.date].fors += e.amount;
+          byDate[e.date].vinst += e.profit;
+        }
+      });
+
+      Object.keys(byDate).sort().forEach(d => {
+        cumInkop += byDate[d].inkop;
+        cumFors += byDate[d].fors;
+        cumVinst += byDate[d].vinst;
+        dateLabels.push(formatDate(d));
+        cumInkopData.push(cumInkop);
+        cumForsData.push(cumFors);
+        cumVinstData.push(cumVinst);
+      });
+
+      if (dateLabels.length === 0) {
+        dateLabels.push('–');
+        cumInkopData.push(0);
+        cumForsData.push(0);
+        cumVinstData.push(0);
+      }
+
+      charts.tid = new Chart(document.getElementById("chart-tid"), {
+        type: 'line',
+        data: {
+          labels: dateLabels,
+          datasets: [
+            {
+              label: 'Kumulativt inköp',
+              data: cumInkopData,
+              borderColor: '#3b82f6',
+              backgroundColor: 'rgba(59, 130, 246, 0.1)',
+              fill: false,
+              tension: 0.3
+            },
+            {
+              label: 'Kumulativ försäljning',
+              data: cumForsData,
+              borderColor: '#22d3ee',
+              backgroundColor: 'rgba(34, 211, 238, 0.1)',
+              fill: false,
+              tension: 0.3
+            },
+            {
+              label: 'Kumulativ vinst',
+              data: cumVinstData,
+              borderColor: '#34d399',
+              backgroundColor: 'rgba(52, 211, 153, 0.1)',
+              fill: true,
+              tension: 0.3
+            }
+          ]
+        },
+        options: chartDefaults
+      });
+
+      // 4. Lagerstatus (doughnut)
+      charts.lager = new Chart(document.getElementById("chart-lager"), {
+        type: 'doughnut',
+        data: {
+          labels: ['I lager', 'Sålda'],
+          datasets: [{
+            data: [iLager, soldCount],
+            backgroundColor: ['#22d3ee', '#64748b'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { color: '#8b929e', font: { family: 'Poppins', size: 12 }, padding: 16 }
+            }
+          }
+        }
+      });
     }
 
     // ---------- Navigation ----------
@@ -793,6 +1224,11 @@
       document.querySelectorAll(".nav-item").forEach(n => {
         n.classList.toggle("active", n.dataset.page === name);
       });
+
+      if (name === "statistik") {
+        // Small delay so canvas is visible
+        setTimeout(updateCharts, 50);
+      }
     }
 
     // ---------- Modal ----------
@@ -801,6 +1237,10 @@
       if (type === "inkop") {
         document.getElementById("input-datum").value = new Date().toISOString().slice(0, 10);
         setTimeout(() => document.getElementById("input-namn").focus(), 100);
+      }
+      if (type === "skyldig") {
+        document.getElementById("input-skuld-datum").value = new Date().toISOString().slice(0, 10);
+        setTimeout(() => document.getElementById("input-skuld-beskrivning").focus(), 100);
       }
     }
     function closeModal(type) {
@@ -864,91 +1304,57 @@
       render();
     }
 
-    // ---------- Excel / CSV ----------
-    function exportCSV() {
-      let csv = "Typ,Plagg,Inköpspris,Sålt för,Vinst,Datum,Status\n";
+    function addSkuld() {
+      const beskrivning = document.getElementById("input-skuld-beskrivning").value.trim();
+      const belopp = parseFloat(document.getElementById("input-skuld-belopp").value);
+      const till = document.getElementById("input-skuld-till").value.trim();
+      const datum = document.getElementById("input-skuld-datum").value;
 
-      inkop.forEach(i => {
-        const isSold = soldNames().includes(i.namn.toLowerCase());
-        const fors = forsaljningar.find(f => f.namn.toLowerCase() === i.namn.toLowerCase());
-        const vinst = fors ? fors.saltFor - i.pris : "";
-        csv += `Inköp,"${i.namn}",${i.pris},${fors ? fors.saltFor : ""},${vinst},${i.datum},${isSold ? "Såld" : "I lager"}\n`;
+      if (!beskrivning || isNaN(belopp) || belopp < 0) {
+        alert("Fyll i beskrivning och ett giltigt belopp.");
+        return;
+      }
+
+      skulder.push({
+        id: nextId++,
+        beskrivning,
+        belopp,
+        till,
+        datum: datum || new Date().toISOString().slice(0, 10)
       });
 
-      // Also list pure sales if needed
-      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "business-data.csv";
-      a.click();
-      URL.revokeObjectURL(url);
+      document.getElementById("input-skuld-beskrivning").value = "";
+      document.getElementById("input-skuld-belopp").value = "";
+      document.getElementById("input-skuld-till").value = "";
+      closeModal("skyldig");
+      save();
+      render();
     }
 
-    function importCSV(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        try {
-          const text = e.target.result;
-          const lines = text.split(/\r?\n/).filter(l => l.trim());
-          if (lines.length < 2) {
-            alert("Filen verkar tom.");
-            return;
-          }
-
-          // Simple CSV parse (expects header)
-          const newInkop = [];
-          let idCounter = 1;
-
-          for (let i = 1; i < lines.length; i++) {
-            const cols = parseCSVLine(lines[i]);
-            if (cols.length < 3) continue;
-            const namn = cols[1]?.replace(/^"|"$/g, "").trim();
-            const pris = parseFloat(cols[2]);
-            const datum = cols[5] || new Date().toISOString().slice(0, 10);
-            if (namn && !isNaN(pris)) {
-              newInkop.push({ id: idCounter++, namn, pris, datum });
-            }
-          }
-
-          if (newInkop.length === 0) {
-            alert("Kunde inte hitta giltiga rader. Kontrollera att filen är en CSV exporterad från denna sida.");
-            return;
-          }
-
-          if (confirm(`Importera ${newInkop.length} plagg? Befintlig data skrivs över.`)) {
-            inkop = newInkop;
-            forsaljningar = []; // reset sales on full import for simplicity
-            nextId = idCounter;
-            save();
-            render();
-            alert("Import klar!");
-          }
-        } catch (err) {
-          alert("Kunde inte läsa filen.");
-        }
-        event.target.value = "";
-      };
-      reader.readAsText(file, "UTF-8");
-    }
-
-    function parseCSVLine(line) {
-      const result = [];
-      let current = "";
-      let inQuotes = false;
-      for (let i = 0; i < line.length; i++) {
-        const c = line[i];
-        if (c === '"') inQuotes = !inQuotes;
-        else if (c === "," && !inQuotes) {
-          result.push(current);
-          current = "";
-        } else current += c;
+    function deleteInkop(id) {
+      if (!confirm("Vill du verkligen radera detta inköp?")) return;
+      // Also remove related sales if any
+      const item = inkop.find(i => i.id === id);
+      if (item) {
+        forsaljningar = forsaljningar.filter(f => f.namn.toLowerCase() !== item.namn.toLowerCase());
       }
-      result.push(current);
-      return result;
+      inkop = inkop.filter(i => i.id !== id);
+      save();
+      render();
+    }
+
+    function deleteForsaljning(id) {
+      if (!confirm("Vill du verkligen radera denna försäljning?")) return;
+      forsaljningar = forsaljningar.filter(f => f.id !== id);
+      save();
+      render();
+    }
+
+    function deleteSkuld(id) {
+      if (!confirm("Vill du verkligen radera denna skuld?")) return;
+      skulder = skulder.filter(k => k.id !== id);
+      save();
+      render();
     }
 
     // ---------- Start ----------
