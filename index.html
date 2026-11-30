@@ -448,7 +448,7 @@
       forsaljningar.forEach(f=>{const a=Number(f.antal||1);cFo+=Number(f.saltFor)*a;cVi+=(Number(f.saltFor)-Number(f.inkopsPris))*a;labels.push(String(labels.length+1));dIn.push(cIn);dFo.push(cFo);dVi.push(cVi)});
       if(!labels.length){labels.push("–");dIn.push(0);dFo.push(0);dVi.push(0)}
       charts.tid=new Chart(document.getElementById("chart-tid"),{type:"line",data:{labels,datasets:[{label:"Inköp",data:dIn,borderColor:"#3b82f6",tension:.3,fill:false},{label:"Försäljning",data:dFo,borderColor:"#22d3ee",tension:.3,fill:false},{label:"Vinst",data:dVi,borderColor:"#34d399",tension:.3,fill:true,backgroundColor:"rgba(52,211,153,.1)"}]},options:opts});
-      charts.lager=new Chart(document.getElementById("chart-lager"),{type:"doughnut",data:{labels:["I lager","Sålda"],datasets:[{data:[iLager,soldCount],backgroundColor:["#22d3ee","#64748b"],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{color:"#8b929e",font:{size:11},padding:14}}}});
+      charts.lager=new Chart(document.getElementById("chart-lager"),{type:"doughnut",data:{labels:["I lager","Sålda"],datasets:[{data:[iLager,soldCount],backgroundColor:["#22d3ee","#64748b"],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{color:"#8b929e",font:{size:11},padding:14}}}}});
     }
 
     function showPage(name){
